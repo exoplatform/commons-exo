@@ -27,8 +27,8 @@
 
   <!-- In a cluster, a cache of the data a shared store holds (database, IDM, JCR, search index) is invalidated:
        each node loads its own entries, and only the keys of what changes travel. Replication is kept for the
-       state no store holds, which the other nodes could not load: who is online, who co-edits, whose sessions are
-       revoked. -->
+       state no store holds, which the other nodes could not load: who is online, who co-edits, when a user last
+       changed their password or email. -->
 
   <component>
     <key>org.infinispan.commons.tx.lookup.TransactionManagerLookup</key>
@@ -686,10 +686,9 @@
             </field>
           </object>
         </object-param>
-        <!-- The sessions revoked: the last revocation of each user's sessions, and the revocation each session was checked
-             against, are state no store holds, which the other nodes could not load: replicated. A user's entry never
-             expires, since an evicted one ends the sessions checked against it; a session's entry lives 3 hours, above
-             the hourly conversation rebuild plus the session timeout -->
+        <!-- The last password or email change of each user: its time and the session it keeps. It is state no store holds,
+             which the other nodes could not load: replicated. Its lifetime is one hour, which must stay at or above the
+             session timeout -->
         <object-param>
           <name>portal.SessionRevocationUsers</name>
           <description>The Cache configuration for portal.SessionRevocationUsers</description>
@@ -701,32 +700,12 @@
               <int>${exo.cache.portal.SessionRevocationUsers.MaxNodes:100000}</int>
             </field>
             <field name="liveTime">
-              <long>${exo.cache.portal.SessionRevocationUsers.TimeToLive:-1}</long>
+              <long>${exo.cache.portal.SessionRevocationUsers.TimeToLive:3600}</long>
             </field>
             <field
               name="cacheMode"
               profiles="cluster">
               <string>${exo.cache.portal.SessionRevocationUsers.cacheMode:replication}</string>
-            </field>
-          </object>
-        </object-param>
-        <object-param>
-          <name>portal.SessionRevocationSessions</name>
-          <description>The Cache configuration for portal.SessionRevocationSessions</description>
-          <object type="org.exoplatform.services.cache.impl.infinispan.generic.GenericExoCacheConfig">
-            <field name="name">
-              <string>portal.SessionRevocationSessions</string>
-            </field>
-            <field name="maxSize">
-              <int>${exo.cache.portal.SessionRevocationSessions.MaxNodes:100000}</int>
-            </field>
-            <field name="liveTime">
-              <long>${exo.cache.portal.SessionRevocationSessions.TimeToLive:10800}</long>
-            </field>
-            <field
-              name="cacheMode"
-              profiles="cluster">
-              <string>${exo.cache.portal.SessionRevocationSessions.cacheMode:replication}</string>
             </field>
           </object>
         </object-param>

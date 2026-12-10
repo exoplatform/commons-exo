@@ -59,7 +59,6 @@ public class TestClusterCacheModes
                           "otp.email.sendLock",
                           "otp.emailChange.tentatives",
                           "otp.tentatives",
-                          "portal.SessionRevocationSessions",
                           "portal.SessionRevocationUsers",
                           "portal.coediting"),
                    replicated);
