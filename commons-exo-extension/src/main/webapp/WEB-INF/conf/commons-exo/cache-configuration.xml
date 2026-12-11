@@ -709,6 +709,29 @@
             </field>
           </object>
         </object-param>
+        <!-- The sign-in of each single sign-on browser, filed under the hash of its cookie. It is state no store holds,
+             which the other nodes could not load: replicated. Its lifetime, one day from each write, outlives the active
+             single sign-ons; the same declaration as portal's -->
+        <object-param>
+          <name>portal.SessionRevocationSingleSignOns</name>
+          <description>The Cache configuration for portal.SessionRevocationSingleSignOns</description>
+          <object type="org.exoplatform.services.cache.impl.infinispan.generic.GenericExoCacheConfig">
+            <field name="name">
+              <string>portal.SessionRevocationSingleSignOns</string>
+            </field>
+            <field name="maxSize">
+              <int>${exo.cache.portal.SessionRevocationSingleSignOns.MaxNodes:100000}</int>
+            </field>
+            <field name="liveTime">
+              <long>${exo.cache.portal.SessionRevocationSingleSignOns.TimeToLive:86400}</long>
+            </field>
+            <field
+              name="cacheMode"
+              profiles="cluster">
+              <string>${exo.cache.portal.SessionRevocationSingleSignOns.cacheMode:replication}</string>
+            </field>
+          </object>
+        </object-param>
         <!-- SettingService -->
         <object-param>
           <name>commons.SettingService</name>
