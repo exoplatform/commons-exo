@@ -687,8 +687,9 @@
           </object>
         </object-param>
         <!-- The last password or email change of each user: its time and the session it keeps. It is state no store holds,
-             which the other nodes could not load: replicated. Its lifetime is one hour, which must stay at or above the
-             session timeout -->
+             which the other nodes could not load: replicated. It has no live time (-1): a change is held until the cluster
+             restarts, and only the size bounds it, more changes than the size since the start evicting an earlier one; the
+             same declaration as portal's -->
         <object-param>
           <name>portal.SessionRevocationUsers</name>
           <description>The Cache configuration for portal.SessionRevocationUsers</description>
@@ -700,7 +701,7 @@
               <int>${exo.cache.portal.SessionRevocationUsers.MaxNodes:100000}</int>
             </field>
             <field name="liveTime">
-              <long>${exo.cache.portal.SessionRevocationUsers.TimeToLive:3600}</long>
+              <long>${exo.cache.portal.SessionRevocationUsers.TimeToLive:-1}</long>
             </field>
             <field
               name="cacheMode"
@@ -710,8 +711,8 @@
           </object>
         </object-param>
         <!-- The sign-in of each single sign-on browser, filed under the hash of its cookie. It is state no store holds,
-             which the other nodes could not load: replicated. Its lifetime, one day from each write, outlives the active
-             single sign-ons; the same declaration as portal's -->
+             which the other nodes could not load: replicated. It has no live time (-1): a single sign-on in use is stored
+             again once an hour at most, and only the size bounds it; the same declaration as portal's -->
         <object-param>
           <name>portal.SessionRevocationSingleSignOns</name>
           <description>The Cache configuration for portal.SessionRevocationSingleSignOns</description>
@@ -723,7 +724,7 @@
               <int>${exo.cache.portal.SessionRevocationSingleSignOns.MaxNodes:100000}</int>
             </field>
             <field name="liveTime">
-              <long>${exo.cache.portal.SessionRevocationSingleSignOns.TimeToLive:86400}</long>
+              <long>${exo.cache.portal.SessionRevocationSingleSignOns.TimeToLive:-1}</long>
             </field>
             <field
               name="cacheMode"

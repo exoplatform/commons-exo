@@ -73,11 +73,12 @@ public class TestClusterCacheModes
    @Test
    public void testTheSessionRevocationCachesAreDeclaredAsPortalDeclaresThem() throws Exception
    {
-      // The declaration that registers last replaces the other whole: both carry the same size, lifetime and mode
+      // The declaration that registers last replaces the other whole: both carry the same size, live time and mode.
+      // Neither has a live time (-1): an entry lives until the cluster restarts, or until the size evicts it
       assertEquals("100000", getDefaultField("portal.SessionRevocationUsers", "maxSize"));
-      assertEquals("3600", getDefaultField("portal.SessionRevocationUsers", "liveTime"));
+      assertEquals("-1", getDefaultField("portal.SessionRevocationUsers", "liveTime"));
       assertEquals("100000", getDefaultField("portal.SessionRevocationSingleSignOns", "maxSize"));
-      assertEquals("86400", getDefaultField("portal.SessionRevocationSingleSignOns", "liveTime"));
+      assertEquals("-1", getDefaultField("portal.SessionRevocationSingleSignOns", "liveTime"));
       assertEquals("", getDeclarationProfiles("portal.SessionRevocationSingleSignOns"));
    }
 
