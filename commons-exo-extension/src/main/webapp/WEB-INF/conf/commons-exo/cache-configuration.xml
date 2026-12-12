@@ -27,7 +27,8 @@
 
   <!-- In a cluster, a cache of the data a shared store holds (database, IDM, JCR, search index) is invalidated:
        each node loads its own entries, and only the keys of what changes travel. Replication is kept for the
-       state no store holds, which the other nodes could not load: who is online, who co-edits. -->
+       state no store holds, which the other nodes could not load: who is online, who co-edits, when a user last
+       changed their password or email. -->
 
   <component>
     <key>org.infinispan.commons.tx.lookup.TransactionManagerLookup</key>
@@ -682,6 +683,59 @@
               name="cacheMode"
               profiles="cluster">
               <string>${exo.cache.portal.ConversationRegistryUsers.cacheMode:asyncInvalidation}</string>
+            </field>
+          </object>
+        </object-param>
+        <!-- The last password or email change of each user: its time and the session it keeps. It is state no store holds,
+             which the other nodes could not load: replicated. It has no live time (-1): it holds one entry per account
+             whose password or email changed since the cluster started, until the cluster restarts, and only the size bounds
+             it. Past the size an entry can be evicted, a recent one included when no request has read it: the clustered
+             cache (Infinispan 16, BoundedSegmentedDataContainer on Caffeine) admits entries by frequency, and the local one
+             (ConcurrentFIFOExoCache, where a new write of an entry moves it to the tail) drops the entry written first; the
+             same declaration as portal's -->
+        <object-param>
+          <name>portal.SessionRevocationUsers</name>
+          <description>The Cache configuration for portal.SessionRevocationUsers</description>
+          <object type="org.exoplatform.services.cache.impl.infinispan.generic.GenericExoCacheConfig">
+            <field name="name">
+              <string>portal.SessionRevocationUsers</string>
+            </field>
+            <field name="maxSize">
+              <int>${exo.cache.portal.SessionRevocationUsers.MaxNodes:100000}</int>
+            </field>
+            <field name="liveTime">
+              <long>${exo.cache.portal.SessionRevocationUsers.TimeToLive:-1}</long>
+            </field>
+            <field
+              name="cacheMode"
+              profiles="cluster">
+              <string>${exo.cache.portal.SessionRevocationUsers.cacheMode:replication}</string>
+            </field>
+          </object>
+        </object-param>
+        <!-- The sign-in of each single sign-on browser, filed under the hash of its cookie. It is state no store holds,
+             which the other nodes could not load: replicated. It has no live time (-1), and only the size bounds it: past
+             the size an entry can be evicted, and the sign-in of its browser is then unknown, which is refused while a
+             revocation is held and signs that browser in again. A single sign-on in use is stored again once an hour at
+             most: under the local cache (FIFO) that keeps a used entry from being the oldest; under the clustered one, which
+             admits by frequency, it protects no entry; the same declaration as portal's -->
+        <object-param>
+          <name>portal.SessionRevocationSingleSignOns</name>
+          <description>The Cache configuration for portal.SessionRevocationSingleSignOns</description>
+          <object type="org.exoplatform.services.cache.impl.infinispan.generic.GenericExoCacheConfig">
+            <field name="name">
+              <string>portal.SessionRevocationSingleSignOns</string>
+            </field>
+            <field name="maxSize">
+              <int>${exo.cache.portal.SessionRevocationSingleSignOns.MaxNodes:100000}</int>
+            </field>
+            <field name="liveTime">
+              <long>${exo.cache.portal.SessionRevocationSingleSignOns.TimeToLive:-1}</long>
+            </field>
+            <field
+              name="cacheMode"
+              profiles="cluster">
+              <string>${exo.cache.portal.SessionRevocationSingleSignOns.cacheMode:replication}</string>
             </field>
           </object>
         </object-param>
