@@ -59,6 +59,8 @@ public class TestClusterCacheModes
                           "otp.email.sendLock",
                           "otp.emailChange.tentatives",
                           "otp.tentatives",
+                          "portal.SessionRevocationSingleSignOns",
+                          "portal.SessionRevocationUsers",
                           "portal.coediting"),
                    replicated);
       assertEquals("asyncInvalidation", modes.get("social.ActivitiesCache"));
@@ -66,6 +68,18 @@ public class TestClusterCacheModes
       // A user's change reaches the conversations every node holds for it
       assertEquals("asyncInvalidation", modes.get("portal.ConversationRegistryUsers"));
       assertEquals("local", modes.get("portal.ConversationRegistry"));
+   }
+
+   @Test
+   public void testTheSessionRevocationCachesAreDeclaredAsPortalDeclaresThem() throws Exception
+   {
+      // The declaration that registers last replaces the other whole: both carry the same size, live time and mode.
+      // Neither has a live time (-1): only the size bounds an entry, past which it can be evicted
+      assertEquals("100000", getDefaultField("portal.SessionRevocationUsers", "maxSize"));
+      assertEquals("-1", getDefaultField("portal.SessionRevocationUsers", "liveTime"));
+      assertEquals("100000", getDefaultField("portal.SessionRevocationSingleSignOns", "maxSize"));
+      assertEquals("-1", getDefaultField("portal.SessionRevocationSingleSignOns", "liveTime"));
+      assertEquals("", getDeclarationProfiles("portal.SessionRevocationSingleSignOns"));
    }
 
    @Test
@@ -124,6 +138,26 @@ public class TestClusterCacheModes
          }
       }
       throw new AssertionError("No declaration of cache " + cacheName);
+   }
+
+   /**
+    * @param cacheName the name of a declared cache
+    * @param fieldName the name of one of its fields
+    * @return the default value of the field
+    */
+   private static String getDefaultField(String cacheName, String fieldName) throws Exception
+   {
+      File file = new File(System.getProperty("basedir", "."), CONFIGURATION);
+      NodeList fields = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("field");
+      for (int i = 0; i < fields.getLength(); i++)
+      {
+         Element field = (Element)fields.item(i);
+         if (fieldName.equals(field.getAttribute("name")) && cacheName.equals(getCacheName(field)))
+         {
+            return getDefaultValue(field.getTextContent());
+         }
+      }
+      throw new AssertionError("No field " + fieldName + " for cache " + cacheName);
    }
 
    /**
