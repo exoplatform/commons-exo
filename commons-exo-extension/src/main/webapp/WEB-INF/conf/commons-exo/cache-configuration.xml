@@ -1851,7 +1851,7 @@
               <string>gamification.connectors</string>
             </field>
             <field name="maxSize">
-              <int>${exo.cache.gamification.connectors.MaxNodes:300}</int>
+              <int>${exo.cache.gamification.connectors.MaxNodes:5000}</int>
             </field>
             <field name="liveTime">
               <long>${exo.cache.gamification.connectors.TimeToLive:600}</long>
