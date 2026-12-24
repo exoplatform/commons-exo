@@ -1766,7 +1766,7 @@
               <string>social.metadata</string>
             </field>
             <field name="maxSize">
-              <int>${exo.cache.social.metadata.MaxNodes:300}</int>
+              <int>${exo.cache.social.metadata.MaxNodes:5000}</int>
             </field>
             <field name="liveTime">
               <long>${exo.cache.social.metadata.TimeToLive:600}</long>
@@ -1786,7 +1786,7 @@
               <string>social.metadataKey</string>
             </field>
             <field name="maxSize">
-              <int>${exo.cache.social.metadataKey.MaxNodes:300}</int>
+              <int>${exo.cache.social.metadataKey.MaxNodes:5000}</int>
             </field>
             <field name="liveTime">
               <long>${exo.cache.social.metadataKey.TimeToLive:600}</long>
