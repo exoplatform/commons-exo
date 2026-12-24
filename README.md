@@ -86,7 +86,7 @@ The table is generated from the configuration file: after a change there, run `m
 | `social.metadata` |  | 5000 (`exo.cache.social.metadata.MaxNodes`) | 600 (`exo.cache.social.metadata.TimeToLive`) | asyncInvalidation (`exo.cache.social.metadata.cacheMode`) |
 | `social.metadataKey` |  | 5000 (`exo.cache.social.metadataKey.MaxNodes`) | 600 (`exo.cache.social.metadataKey.TimeToLive`) | asyncInvalidation (`exo.cache.social.metadataKey.cacheMode`) |
 | `social.SpacesCountByTemplateCache` |  | 300 (`exo.cache.social.SpacesCountByTemplateCache.MaxNodes`) | 600 (`exo.cache.social.SpacesCountByTemplateCache.TimeToLive`) | asyncInvalidation (`exo.cache.social.SpacesCountByTemplateCache.cacheMode`) |
-| `gamification.connectors` |  | 300 (`exo.cache.gamification.connectors.MaxNodes`) | 600 (`exo.cache.gamification.connectors.TimeToLive`) | asyncInvalidation (`exo.cache.gamification.connectors.cacheMode`) |
+| `gamification.connectors` |  | 5000 (`exo.cache.gamification.connectors.MaxNodes`) | 600 (`exo.cache.gamification.connectors.TimeToLive`) | asyncInvalidation (`exo.cache.gamification.connectors.cacheMode`) |
 | `ai.agents.promptSettings` |  | 300 (`exo.cache.ai.agents.promptSettings.MaxNodes`) | 600 (`exo.cache.ai.agents.promptSettings.TimeToLive`) | asyncInvalidation (`exo.cache.ai.agents.promptSettings.cacheMode`) |
 | `portal.PageKeyById` |  | 300 (`exo.cache.portal.PageKeyById.MaxNodes`) | 600 (`exo.cache.portal.PageKeyById.TimeToLive`) | local (`exo.cache.portal.PageKeyById.cacheMode`) |
 | `portal.SiteKeyById` |  | 300 (`exo.cache.portal.SiteKeyById.MaxNodes`) | 600 (`exo.cache.portal.SiteKeyById.TimeToLive`) | local (`exo.cache.portal.SiteKeyById.cacheMode`) |
