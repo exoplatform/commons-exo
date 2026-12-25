@@ -25,6 +25,7 @@ import junit.framework.TestCase;
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
@@ -141,7 +142,7 @@ public class TestExoCacheFactoryImpl extends TestCase
       mainField.set(factory, new DefaultCacheManager(false)
       {
          @Override
-         public void stop()
+         public boolean stop(long timeout, TimeUnit unit)
          {
             throw new IllegalStateException("Cannot stop");
          }
