@@ -32,6 +32,7 @@ The table is generated from the configuration file: after a change there, run `m
 | `perkstore.order` |  | 2000 (`exo.cache.perkstore.order.MaxNodes`) | -1 (`exo.cache.perkstore.order.TimeToLive`) | asyncInvalidation (`exo.cache.perkstore.order.cacheMode`) |
 | `perkstore.globalSettings` |  | 10 (`exo.cache.perkstore.globalSettings.MaxNodes`) | 30 (`exo.cache.perkstore.globalSettings.TimeToLive`) | asyncInvalidation (`exo.cache.perkstore.globalSettings.cacheMode`) |
 | `portal.User` |  | 5000 (`exo.cache.portal.user.MaxNodes`) | 3600 (`exo.cache.portal.user.TimeToLive`) | asyncInvalidation (`exo.cache.portal.user.cacheMode`) |
+| `portal.UserName` |  | 5000 (`exo.cache.portal.username.MaxNodes`) | 300 (`exo.cache.portal.username.TimeToLive`) | asyncInvalidation (`exo.cache.portal.username.cacheMode`) |
 | `portal.Profile` |  | 5000 (`exo.cache.portal.profile.MaxNodes`) | 3600 (`exo.cache.portal.profile.TimeToLive`) | asyncInvalidation (`exo.cache.portal.profile.cacheMode`) |
 | `portal.Membership` |  | 5000 (`exo.cache.portal.membership.MaxNodes`) | 86400 (`exo.cache.portal.membership.TimeToLive`) | asyncInvalidation (`exo.cache.portal.membership.cacheMode`) |
 | `portal.Role` |  | 5000 (`exo.cache.portal.role.MaxNodes`) | -1 (`exo.cache.portal.role.TimeToLive`) | asyncInvalidation (`exo.cache.portal.role.cacheMode`) |
