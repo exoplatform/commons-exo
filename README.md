@@ -77,7 +77,7 @@ The table is generated from the configuration file: after a change there, run `m
 | `social.cmsSetting` |  | 5000 (`exo.cache.social.cmsSettingCache.MaxNodes`) | 86400 (`exo.cache.social.cmsSettingCache.TimeToLive`) | asyncInvalidation (`exo.cache.social.TranslationCache.cacheMode`) |
 | `social.ProfileAvatar` |  | 300 (`exo.cache.social.ProfileAvatar.MaxNodes`) | 600 (`exo.cache.social.ProfileAvatar.TimeToLive`) | asyncInvalidation (`exo.cache.social.TranslationCache.cacheMode`) |
 | `wallet.transaction` | wallet | 2000 (`exo.cache.wallet.transaction.MaxNodes`) | -1 (`exo.cache.wallet.transaction.TimeToLive`) | asyncInvalidation (`exo.cache.wallet.transaction.cacheMode`) |
-| `wallet.account` | wallet | 2000 (`exo.cache.wallet.account.MaxNodes`) | -1 (`exo.cache.wallet.account.TimeToLive`) | asyncInvalidation (`exo.cache.wallet.account.cacheMode`) |
+| `wallet.account` | wallet | 10000 (`exo.cache.wallet.account.MaxNodes`) | 3600 (`exo.cache.wallet.account.TimeToLive`) | asyncInvalidation (`exo.cache.wallet.account.cacheMode`) |
 | `wallet.rewardSettings` | wallet | 10 (`exo.cache.wallet.rewardSettings.MaxNodes`) | 30 (`exo.cache.wallet.rewardSettings.TimeToLive`) | asyncInvalidation (`exo.cache.wallet.rewardSettings.cacheMode`) |
 | `wallet.addressLabels` | wallet | 10 (`exo.cache.wallet.addressLabels.MaxNodes`) | 30 (`exo.cache.wallet.addressLabels.TimeToLive`) | asyncInvalidation (`exo.cache.wallet.addressLabels.cacheMode`) |
 | `social.profileSettings` |  | 2000 (`exo.cache.social.profileSettings.MaxNodes`) | -1 (`exo.cache.social.profileSettings.TimeToLive`) | asyncInvalidation (`exo.cache.social.profileSettings.cacheMode`) |

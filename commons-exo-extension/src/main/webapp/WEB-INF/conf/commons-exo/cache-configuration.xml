@@ -1622,10 +1622,10 @@
               <string>wallet.account</string>
             </field>
             <field name="maxSize">
-              <int>${exo.cache.wallet.account.MaxNodes:2000}</int>
+              <int>${exo.cache.wallet.account.MaxNodes:10000}</int>
             </field>
             <field name="liveTime">
-              <long>${exo.cache.wallet.account.TimeToLive:-1}</long>
+              <long>${exo.cache.wallet.account.TimeToLive:3600}</long>
             </field>
             <field
               name="strategy"
