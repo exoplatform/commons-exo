@@ -347,6 +347,25 @@
             </field>
           </object>
         </object-param>
+        <object-param profiles="gamification">
+          <name>gamification.leaderboard</name>
+          <object type="org.exoplatform.services.cache.impl.infinispan.generic.GenericExoCacheConfig">
+            <field name="name">
+              <string>gamification.leaderboard</string>
+            </field>
+            <field name="maxSize">
+              <int>${exo.cache.gamification.leaderboard.MaxNodes:50}</int>
+            </field>
+            <field name="liveTime">
+              <long>${exo.cache.gamification.leaderboard.TimeToLive:300}</long>
+            </field>
+            <field
+              name="cacheMode"
+              profiles="cluster">
+              <string>${exo.cache.gamification.leaderboard.cacheMode:asyncInvalidation}</string>
+            </field>
+          </object>
+        </object-param>
         <object-param profiles="notes">
           <name>wiki.PageRenderingCache</name>
           <description>The wiki markup cache configuration</description>
