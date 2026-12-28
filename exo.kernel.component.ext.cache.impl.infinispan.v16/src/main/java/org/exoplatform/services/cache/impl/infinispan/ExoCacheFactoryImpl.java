@@ -527,22 +527,31 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
     * Stops cache managers one after the other. A manager whose stop leaves the channel of its transport open, because
     * it failed or because the channel could not be disconnected, has it closed here: a fork of the shared channel left
     * open keeps the node in the cluster. An interrupt of the thread, which fails the stop of a manager holding a cache,
-    * is cleared for the work and set again before returning.
+    * is cleared for the work and set again before returning. An {@link Error} thrown by a stop does not keep the others
+    * running either: it is rethrown after their stops, the later ones added to it as suppressed.
     */
    private static void stopCacheManagers(List<DefaultCacheManager> cacheManagers) {
      boolean interrupted = false;
+     Error error = null;
      try {
        for (DefaultCacheManager manager : cacheManagers) {
          interrupted |= Thread.interrupted();
          // Read before the stop, after which the transport no longer holds the channel, closed or not
          JChannel channel = getChannel(manager);
          try {
-           // As stop() does, which hides an interrupt it consumed in a CacheException
+           // As stop() does, which hides an interrupt it consumed in a CacheException. One received while waiting for
+           // another thread's stop of the manager is hidden the same way here, and is not set again
            manager.stop(-1, TimeUnit.SECONDS);
          } catch (InterruptedException | RuntimeException e) { // NOSONAR the interrupt is set again below
            interrupted |= e instanceof InterruptedException;
            LOG.warn("The cache manager " + manager.getCacheManagerConfiguration().cacheManagerName()
                + " could not be stopped, the other cache managers are stopped", e);
+         } catch (Error e) { // NOSONAR rethrown once the other managers are stopped
+           if (error == null) {
+             error = e;
+           } else {
+             error.addSuppressed(e);
+           }
          } finally {
            interrupted |= Thread.interrupted();
            closeChannel(manager, channel);
@@ -552,6 +561,9 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
        if (interrupted) {
          Thread.currentThread().interrupt();
        }
+     }
+     if (error != null) {
+       throw error;
      }
    }
 

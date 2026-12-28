@@ -30,6 +30,7 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -246,25 +247,24 @@ public class TestExoCacheFactoryStop
    }
 
    @Test
-   public void testAnInterruptIsSetAgainWhenTheStopOfAManagerThrowsAnError() throws Exception
+   public void testTheOtherManagersAreStoppedBeforeAnErrorIsThrownAndTheInterruptSetAgain() throws Exception
    {
       ExoCacheFactoryImpl factory = factory("portal", "node1", 0);
       List<DefaultCacheManager> managers = managers(factory);
-      addFailingManager(factory, new LinkageError("The manager does not stop"));
+      Error one = new LinkageError("The manager does not stop");
+      Error other = new LinkageError("The other manager does not stop");
+      // Two of them: whichever the factory stops first, the other one is stopped after it
+      addFailingManager(factory, "failing", one);
+      addFailingManager(factory, "failingToo", other);
 
       Thread.currentThread().interrupt();
-      assertThrows(LinkageError.class, () -> stop(factory));
+      LinkageError thrown = assertThrows(LinkageError.class, () -> stop(factory));
 
       assertTrue("The interrupt is set again", Thread.interrupted());
-      // Those the error left running; the stop of a manager that never ends stopping would not return
-      for (DefaultCacheManager manager : managers)
-      {
-         if (manager.getStatus() == ComponentStatus.RUNNING)
-         {
-            manager.stop();
-         }
-      }
+      assertStopped(managers);
       assertEquals(mainChannels, SharedJGroupsTransport.getMainChannelCount());
+      assertEquals(1, thrown.getSuppressed().length);
+      assertEquals(Set.of(one, other), Set.of(thrown, thrown.getSuppressed()[0]));
    }
 
    @Test
@@ -390,21 +390,27 @@ public class TestExoCacheFactoryStop
     */
    private FailingCacheManager addFailingManager(ExoCacheFactoryImpl factory, Throwable failure) throws Exception
    {
+      return addFailingManager(factory, "failing", failure);
+   }
+
+   private FailingCacheManager addFailingManager(ExoCacheFactoryImpl factory, String name, Throwable failure)
+      throws Exception
+   {
       ProtocolStackConfigurator stack = TestSharedJGroupsTransport.stack(ports[0], ports);
       ConfigurationBuilderHolder holder = new ConfigurationBuilderHolder();
       GlobalConfigurationBuilder global = holder.getGlobalConfigurationBuilder();
-      global.cacheManagerName("failing").jmx().enabled(false);
+      global.cacheManagerName(name).jmx().enabled(false);
       global.transport()
             .defaultTransport()
-            .clusterName("failing")
+            .clusterName(name)
             .nodeName("node1")
             .addProperty(JGroupsTransport.CHANNEL_CONFIGURATOR, new SharedJGroupsChannelConfigurator(stack, "node1"));
-      holder.newConfigurationBuilder("failing").clustering().cacheMode(CacheMode.REPL_SYNC);
+      holder.newConfigurationBuilder(name).clustering().cacheMode(CacheMode.REPL_SYNC);
       FailingCacheManager manager = new FailingCacheManager(holder, failure);
       failing.add(manager);
-      manager.getCache("failing");
+      manager.getCache(name);
       TestExoCacheFactoryStop.<Map<String, DefaultCacheManager>> field(factory, "mappingGlobalConfigCacheManager")
-                             .put("failing", manager);
+                             .put(name, manager);
       return manager;
    }
 
