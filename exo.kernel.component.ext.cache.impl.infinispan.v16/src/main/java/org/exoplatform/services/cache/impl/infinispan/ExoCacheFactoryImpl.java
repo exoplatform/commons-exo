@@ -42,7 +42,11 @@ import org.infinispan.configuration.global.GlobalConfigurationBuilder;
 import org.infinispan.configuration.parsing.ConfigurationBuilderHolder;
 import org.infinispan.configuration.parsing.ParserRegistry;
 import org.infinispan.eviction.EvictionStrategy;
+import org.infinispan.factories.GlobalComponentRegistry;
 import org.infinispan.manager.DefaultCacheManager;
+import org.infinispan.remoting.transport.Transport;
+import org.infinispan.remoting.transport.jgroups.JGroupsTransport;
+import org.jgroups.JChannel;
 import org.picocontainer.Startable;
 
 import java.io.InputStream;
@@ -55,6 +59,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * This class is the Infinispan implementation of the {@link org.exoplatform.services.cache.ExoCacheFactory}
@@ -113,6 +119,11 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
    private final DefaultCacheManager asyncCacheManager;
 
    /**
+    * Set by the first call of {@link #stop()}
+    */
+   private final AtomicBoolean stopped = new AtomicBoolean();
+
+   /**
     * The mapping between the configuration types and the creators
     */
    private final Map<Class<? extends ExoCacheConfig>, ExoCacheCreator> mappingConfigTypeCreators =
@@ -163,10 +174,10 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
       {
          this.asyncCacheManager = cacheAsyncConfigTemplate == null ? null : initCacheManager(cacheAsyncConfigTemplate);
       }
-      catch (ExoCacheInitException | RuntimeException e)
+      catch (ExoCacheInitException | RuntimeException | Error e)
       {
          // No instance will be stopped: release the channel of the main one
-         cacheManager.stop();
+         stopCacheManagers(List.of(cacheManager));
          throw e;
       }
    }
@@ -490,12 +501,15 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
 
    /**
     * Stops every cache manager of the factory, the main one first, the asynchronous and custom ones being mapped to
-    * their cluster names, so that each releases its channel, a fork of the channel the node shares in cluster mode. A
-    * manager that fails to stop does not keep the others running; the shared channel closes with its last fork, so it
-    * stays open when the failing manager threw before it closed its own.
+    * their cluster names, so that each releases its channel, a fork of the channel the node shares in cluster mode,
+    * which closes with its last fork. A manager that fails to stop neither keeps the others running nor keeps its
+    * channel. Only the first call stops them: a second one would wait for a manager whose stop was interrupted.
     */
    @Override
    public void stop() {
+     if (!stopped.compareAndSet(false, true)) {
+       return;
+     }
      Set<DefaultCacheManager> cacheManagers = Collections.newSetFromMap(new IdentityHashMap<>());
      List<DefaultCacheManager> stopOrder = new ArrayList<>();
      if (cacheManager != null && cacheManagers.add(cacheManager)) {
@@ -506,15 +520,86 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
          stopOrder.add(manager);
        }
      }
-     for (DefaultCacheManager manager : stopOrder) {
+     stopCacheManagers(stopOrder);
+   }
+
+   /**
+    * Stops cache managers one after the other. A manager whose stop leaves the channel of its transport open, because
+    * it failed or because the channel could not be disconnected, has it closed here: a fork of the shared channel left
+    * open keeps the node in the cluster. An interrupt of the thread, which fails the stop of a manager holding a cache,
+    * is cleared for the work and set again before returning. An {@link Error} thrown by a stop does not keep the others
+    * running either: it is rethrown after their stops, the later ones added to it as suppressed.
+    */
+   private static void stopCacheManagers(List<DefaultCacheManager> cacheManagers) {
+     boolean interrupted = false;
+     Error error = null;
+     try {
+       for (DefaultCacheManager manager : cacheManagers) {
+         interrupted |= Thread.interrupted();
+         // Read before the stop, after which the transport no longer holds the channel, closed or not
+         JChannel channel = getChannel(manager);
+         try {
+           // As stop() does, which hides an interrupt it consumed in a CacheException. One received while waiting for
+           // another thread's stop of the manager is hidden the same way here, and is not set again
+           manager.stop(-1, TimeUnit.SECONDS);
+         } catch (InterruptedException | RuntimeException e) { // NOSONAR the interrupt is set again below
+           interrupted |= e instanceof InterruptedException;
+           LOG.warn("The cache manager " + manager.getCacheManagerConfiguration().cacheManagerName()
+               + " could not be stopped, the other cache managers are stopped", e);
+         } catch (Error e) { // NOSONAR rethrown once the other managers are stopped
+           if (error == null) {
+             error = e;
+           } else {
+             error.addSuppressed(e);
+           }
+         } finally {
+           interrupted |= Thread.interrupted();
+           closeChannel(manager, channel);
+         }
+       }
+     } finally {
+       if (interrupted) {
+         Thread.currentThread().interrupt();
+       }
+     }
+     if (error != null) {
+       throw error;
+     }
+   }
+
+   /**
+    * @return the channel of the transport of a cache manager, <code>null</code> if it has none or cannot be read
+    */
+   private static JChannel getChannel(DefaultCacheManager manager) {
+     try {
+       return GlobalComponentRegistry.componentOf(manager, Transport.class) instanceof JGroupsTransport transport
+           ? transport.getChannel()
+           : null;
+     } catch (RuntimeException e) { // NOSONAR
+       // The components of a stopped manager, or of one that another thread is stopping, cannot be read
+       LOG.debug("The channel of the cache manager {} cannot be read",
+                 manager.getCacheManagerConfiguration().cacheManagerName(),
+                 e);
+       return null;
+     }
+   }
+
+   /**
+    * Closes the channel of a stopped cache manager, unless its stop closed it. A fork of the shared channel is released
+    * even when closing it fails.
+    */
+   private static void closeChannel(DefaultCacheManager manager, JChannel channel) {
+     if (channel != null && !channel.isClosed()) {
        try {
-         manager.stop();
+         channel.close();
        } catch (RuntimeException e) { // NOSONAR
-         LOG.warn("The cache manager " + manager.getCacheManagerConfiguration().cacheManagerName()
-             + " could not be stopped, the other cache managers are stopped", e);
+         LOG.warn("The channel of the cache manager {} could not be closed",
+                  manager.getCacheManagerConfiguration().cacheManagerName(),
+                  e);
        }
      }
    }
+
    /**
     * Returns the value of the ValueParam if and only if the value is not empty
     */
