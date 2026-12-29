@@ -174,7 +174,7 @@ public class ExoCacheFactoryImpl implements ExoCacheFactory, Startable {
       {
          this.asyncCacheManager = cacheAsyncConfigTemplate == null ? null : initCacheManager(cacheAsyncConfigTemplate);
       }
-      catch (ExoCacheInitException | RuntimeException e)
+      catch (ExoCacheInitException | RuntimeException | Error e)
       {
          // No instance will be stopped: release the channel of the main one
          stopCacheManagers(List.of(cacheManager));

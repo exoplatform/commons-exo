@@ -20,6 +20,7 @@ package org.exoplatform.services.ispn;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -34,6 +35,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import org.infinispan.configuration.cache.CacheMode;
 import org.infinispan.configuration.global.GlobalConfigurationBuilder;
@@ -291,31 +293,26 @@ public class TestExoCacheFactoryStop
    @Test
    public void testAFailingConstructorReleasesTheForkOfTheMainManager() throws Exception
    {
-      TestSharedJGroupsTransport.stack(ports[0], ports);
-      System.setProperty("exo.cluster.node.name", "node1");
-      PortalContainer container = PortalContainer.getInstance();
-      ConfigurationManager configManager = container.getComponentInstanceOfType(ConfigurationManager.class);
-      // The thread is interrupted when the asynchronous cache manager is read, once the main one is started
-      ConfigurationManager interrupting = (ConfigurationManager)Proxy.newProxyInstance(
-         ConfigurationManager.class.getClassLoader(),
-         new Class<?>[] {ConfigurationManager.class},
-         (proxy, method, args) -> {
-            if ("getInputStream".equals(method.getName()) && ASYNC_TEMPLATE.equals(args[0]))
-            {
-               assertEquals(mainChannels + 1, SharedJGroupsTransport.getMainChannelCount());
-               Thread.currentThread().interrupt();
-               return InputStream.nullInputStream();
-            }
-            return method.invoke(configManager, args);
-         });
-
-      assertThrows(ExoCacheInitException.class,
-                   () -> new ExoCacheFactoryImpl(new ExoContainerContext(container, "portal"),
-                                                 SYNC_TEMPLATE,
-                                                 ASYNC_TEMPLATE,
-                                                 interrupting));
+      assertThrows(ExoCacheInitException.class, () -> factoryReadingTheAsyncTemplate(() -> {
+         // Once the main cache manager is started
+         Thread.currentThread().interrupt();
+         return InputStream.nullInputStream();
+      }));
 
       assertTrue("The interrupt is set again", Thread.interrupted());
+      assertEquals(mainChannels, SharedJGroupsTransport.getMainChannelCount());
+   }
+
+   @Test
+   public void testAConstructorFailingWithAnErrorReleasesTheForkOfTheMainManager() throws Exception
+   {
+      LinkageError error = new LinkageError("The asynchronous cache manager does not start");
+
+      LinkageError thrown = assertThrows(LinkageError.class, () -> factoryReadingTheAsyncTemplate(() -> {
+         throw error;
+      }));
+
+      assertSame(error, thrown);
       assertEquals(mainChannels, SharedJGroupsTransport.getMainChannelCount());
    }
 
@@ -358,6 +355,30 @@ public class TestExoCacheFactoryStop
       ExoCacheConfig async = config("async-" + contextName, org.exoplatform.services.cache.CacheMode.ASYNCREPLICATION);
       factory.createCache(async);
       return factory;
+   }
+
+   /**
+    * Builds a factory of node1 whose read of the asynchronous template, made once the main cache manager is started, is
+    * replaced by the given one.
+    */
+   private ExoCacheFactoryImpl factoryReadingTheAsyncTemplate(Supplier<InputStream> asyncTemplate) throws Exception
+   {
+      TestSharedJGroupsTransport.stack(ports[0], ports);
+      System.setProperty("exo.cluster.node.name", "node1");
+      PortalContainer container = PortalContainer.getInstance();
+      ConfigurationManager configManager = container.getComponentInstanceOfType(ConfigurationManager.class);
+      ConfigurationManager replacing = (ConfigurationManager)Proxy.newProxyInstance(
+         ConfigurationManager.class.getClassLoader(),
+         new Class<?>[] {ConfigurationManager.class},
+         (proxy, method, args) -> {
+            if ("getInputStream".equals(method.getName()) && ASYNC_TEMPLATE.equals(args[0]))
+            {
+               assertEquals(mainChannels + 1, SharedJGroupsTransport.getMainChannelCount());
+               return asyncTemplate.get();
+            }
+            return method.invoke(configManager, args);
+         });
+      return new ExoCacheFactoryImpl(new ExoContainerContext(container, "portal"), SYNC_TEMPLATE, ASYNC_TEMPLATE, replacing);
    }
 
    /**
