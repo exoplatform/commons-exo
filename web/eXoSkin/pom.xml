@@ -33,8 +33,15 @@
         <exo.skin.name>Enterprise</exo.skin.name>
         <exo.skin.display.name>eXoSkin</exo.skin.display.name>
         <!-- Force Sonar sources folder to avoid failure of Sonar analysis -->
-        <sonar.sources>src</sonar.sources>
+        <sonar.sources>src/main</sonar.sources>
     </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
     <build>
         <finalName>${exo.skin.display.name}</finalName>
         <plugins>

@@ -40,6 +40,11 @@ Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
     <url-pattern>*.js</url-pattern>
     <url-pattern>*.html</url-pattern>
     <url-pattern>/images/*</url-pattern>
+    <!-- The icon font: the stylesheets request its files with their checksum -->
+    <url-pattern>/skin/fonts/PLF-FONT-ICONS.eot</url-pattern>
+    <url-pattern>/skin/fonts/PLF-FONT-ICONS.svg</url-pattern>
+    <url-pattern>/skin/fonts/PLF-FONT-ICONS.ttf</url-pattern>
+    <url-pattern>/skin/fonts/PLF-FONT-ICONS.woff</url-pattern>
   </filter-mapping>
 
   <servlet>
