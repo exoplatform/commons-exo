@@ -33,7 +33,7 @@
         <exo.skin.name>Enterprise</exo.skin.name>
         <exo.skin.display.name>eXoSkin</exo.skin.display.name>
         <!-- Force Sonar sources folder to avoid failure of Sonar analysis -->
-        <sonar.sources>src</sonar.sources>
+        <sonar.sources>src/main</sonar.sources>
     </properties>
     <dependencies>
         <dependency>
