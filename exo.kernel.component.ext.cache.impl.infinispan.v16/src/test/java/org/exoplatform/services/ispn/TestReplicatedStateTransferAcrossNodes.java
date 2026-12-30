@@ -18,6 +18,7 @@
  */
 package org.exoplatform.services.ispn;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -117,6 +118,22 @@ public class TestReplicatedStateTransferAcrossNodes
    }
 
    @Test
+   public void testAPutAndARemovalOnAReplicatedCacheReachTheOtherNode() throws Exception
+   {
+      ExoCache<Serializable, Object> first = node1.createCache(config("ai.agent.draft", CacheMode.REPLICATION));
+      ExoCache<Serializable, Object> second = node2.createCache(config("ai.agent.draft", CacheMode.REPLICATION));
+      TestSharedJGroupsTransport.waitForMembers(infinispanCache(first), 2);
+      byte[] value = {1, 2, 3};
+
+      // A put reaches the other nodes before it returns
+      first.put("name", value);
+      assertArrayEquals(value, (byte[])second.get("name"));
+
+      second.remove("name");
+      assertNull(first.get("name"));
+   }
+
+   @Test
    public void testAnInvalidatedCacheTransfersNothing() throws Exception
    {
       for (CacheMode mode : new CacheMode[] {CacheMode.ASYNCINVALIDATION, CacheMode.SYNCINVALIDATION})
@@ -202,9 +219,14 @@ public class TestReplicatedStateTransferAcrossNodes
 
    private static StateTransferConfiguration stateTransfer(ExoCache<Serializable, Object> cache) throws Exception
    {
+      return infinispanCache(cache).getCacheConfiguration().clustering().stateTransfer();
+   }
+
+   private static AdvancedCache<?, ?> infinispanCache(ExoCache<Serializable, Object> cache) throws Exception
+   {
       Field field = AbstractExoCache.class.getDeclaredField("cache");
       field.setAccessible(true);
-      return ((AdvancedCache<?, ?>)field.get(cache)).getCacheConfiguration().clustering().stateTransfer();
+      return (AdvancedCache<?, ?>)field.get(cache);
    }
 
    private static ExoCacheConfig config(String name, CacheMode mode)

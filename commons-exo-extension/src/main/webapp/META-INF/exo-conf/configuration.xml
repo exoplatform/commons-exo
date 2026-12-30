@@ -29,8 +29,10 @@
         <name>ClusterSpringCacheProperties</name>
         <!-- Data read from a shared store, invalidated across the nodes: only keys and hash codes travel -->
         <property name="meeds.cache.cacheMode" value="${meeds.cache.cacheMode:asyncInvalidation}" />
+        <!-- Replicated, synchronously: a put returns once the other nodes have the value. Only a put of the kernel
+             cache reaches them: a Spring put stays on its node -->
+        <property name="meeds.cache.ai.agent.draft.cacheMode" value="${meeds.cache.ai.agent.draft.cacheMode:replication}" />
         <!-- Local to each node: node-local state, data nothing evicts, or keys that carry a secret -->
-        <property name="meeds.cache.ai.agent.draft.cacheMode" value="${meeds.cache.ai.agent.draft.cacheMode:local}" />
         <property name="meeds.cache.ai.providers.remoteModels.cacheMode" value="${meeds.cache.ai.providers.remoteModels.cacheMode:local}" />
         <property name="meeds.cache.emailConnector.senderLogo.cacheMode" value="${meeds.cache.emailConnector.senderLogo.cacheMode:local}" />
         <property name="meeds.cache.gamification.github.organizationRepos.cacheMode" value="${meeds.cache.gamification.github.organizationRepos.cacheMode:local}" />

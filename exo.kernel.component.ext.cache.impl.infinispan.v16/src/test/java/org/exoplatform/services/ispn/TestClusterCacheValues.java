@@ -136,6 +136,7 @@ public class TestClusterCacheValues
                                     "text",
                                     new BigDecimal("1.5"),
                                     new int[] {3},
+                                    new byte[] {1, 2, 3},
                                     new String[] {"a", "b"},
                                     new Date(1000),
                                     new GregorianCalendar(TimeZone.getTimeZone("Europe/Paris"), Locale.FRANCE),

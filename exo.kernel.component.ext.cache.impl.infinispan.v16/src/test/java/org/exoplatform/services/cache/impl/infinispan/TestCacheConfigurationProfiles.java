@@ -93,6 +93,8 @@ public class TestCacheConfigurationProfiles
       assertEquals(Map.of(), getSpringCacheModes(Set.of()));
       Map<String, String> modes = getSpringCacheModes(Set.of("cluster"));
       assertEquals("asyncInvalidation", modes.get("meeds.cache.cacheMode"));
+      // A put reaches the other nodes before it returns
+      assertEquals("replication", modes.get("meeds.cache.ai.agent.draft.cacheMode"));
       for (Map.Entry<String, String> mode : modes.entrySet())
       {
          // A mode the kernel does not know leaves the cache local
